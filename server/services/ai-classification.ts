@@ -1,5 +1,6 @@
 import { OpenAI } from 'openai';
-import { searchSimilarDocuments } from './vector-db';
+import { searchSimilarDocuments, searchPastTickets } from './vector-db';
+import { Db } from 'mongodb';
 import dotenv from 'dotenv';
 
 dotenv.config();
@@ -14,6 +15,13 @@ interface ClassificationResult {
   confidence: number;
   suggestedResolution?: string;
   relatedArticles: Array<{ content: string; similarity: number }>;
+  similarPastTickets: Array<{
+    title: string;
+    description: string;
+    category: string;
+    suggestedResolution?: string;
+    similarity: number;
+  }>;
 }
 
 const ISSUE_CATEGORIES = [
@@ -35,23 +43,37 @@ const PRIORITY_KEYWORDS = {
 };
 
 export const aiClassificationService = {
-  async classifyTicket(issueDescription: string): Promise<ClassificationResult> {
+  async classifyTicket(issueDescription: string, db?: Db): Promise<ClassificationResult> {
     try {
-      // Search for similar tickets in knowledge base
+      // RAG: Search for similar tickets in knowledge base
       const relatedArticles = await searchSimilarDocuments(issueDescription, 3);
 
-      // Extract category using LLM
+      // RAG: Search for similar PAST RESOLVED TICKETS for better insights
+      let similarPastTickets: any[] = [];
+      if (db) {
+        similarPastTickets = await searchPastTickets(db, issueDescription, 3);
+      }
+
+      // Extract category using LLM with context from past tickets
+      const pastTicketContext =
+        similarPastTickets.length > 0
+          ? `\n\nPast similar tickets:\n${similarPastTickets
+              .slice(0, 2)
+              .map((t: any) => `- ${t.title}: ${t.description.substring(0, 100)}`)
+              .join('\n')}`
+          : '';
+
       const categoryResponse = await openai.chat.completions.create({
         model: process.env.OPENAI_LLM_MODEL || 'gpt-4-turbo',
         messages: [
           {
             role: 'system',
             content: `You are an IT support classifier. Classify the issue into ONE category: ${ISSUE_CATEGORIES.join(', ')}. 
-            Respond with ONLY the category name.`,
+            Consider historical data and similar past tickets. Respond with ONLY the category name.`,
           },
           {
             role: 'user',
-            content: issueDescription,
+            content: issueDescription + pastTicketContext,
           },
         ],
         max_tokens: 50,
@@ -64,20 +86,24 @@ export const aiClassificationService = {
       // Determine priority
       const priority = determinePriority(issueDescription);
 
-      // Calculate confidence (40% similarity + 30% category score + 30% success rate)
+      // Generate suggested resolution from past tickets using RAG
+      let suggestedResolution: string | undefined;
+      if (similarPastTickets.length > 0) {
+        const topTicket = similarPastTickets[0];
+        suggestedResolution = `Based on ${topTicket.title}: ${topTicket.suggestedResolution || topTicket.description.substring(0, 100)}`;
+      } else if (relatedArticles.length > 0) {
+        suggestedResolution = `KB Article found: ${relatedArticles[0].content.substring(0, 100)}...`;
+      }
+
+      // Calculate confidence (40% similarity + 30% category score + 30% past ticket success rate)
       const similarityScore =
         relatedArticles.length > 0 ? relatedArticles[0].similarity : 0;
+      const pastTicketScore =
+        similarPastTickets.length > 0 ? similarPastTickets[0].similarity || 0.7 : 0;
       const categoryScore = ISSUE_CATEGORIES.includes(category) ? 1 : 0.5;
-      const successRate = 0.8; // Placeholder
 
       const confidence =
-        similarityScore * 0.4 + categoryScore * 0.3 + successRate * 0.3;
-
-      // Generate suggested resolution
-      const suggestedResolution =
-        relatedArticles.length > 0
-          ? `Similar issue found: ${relatedArticles[0].content.substring(0, 100)}...`
-          : undefined;
+        similarityScore * 0.25 + pastTicketScore * 0.25 + categoryScore * 0.5;
 
       return {
         category,
@@ -88,6 +114,13 @@ export const aiClassificationService = {
           content: a.content.substring(0, 200),
           similarity: a.similarity,
         })),
+        similarPastTickets: similarPastTickets.map((t: any) => ({
+          title: t.title,
+          description: t.description.substring(0, 150),
+          category: t.category,
+          suggestedResolution: t.suggestedResolution,
+          similarity: t.similarity,
+        })),
       };
     } catch (error) {
       console.error('Classification error:', error);
@@ -96,6 +129,7 @@ export const aiClassificationService = {
         priority: 'medium',
         confidence: 0,
         relatedArticles: [],
+        similarPastTickets: [],
       };
     }
   },

@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { Db, ObjectId } from 'mongodb';
 import { aiClassificationService } from '../services/ai-classification';
+import { storeTicketEmbedding } from '../services/vector-db';
 import { Server } from 'socket.io';
 
 export default function ticketRoutes(db: Db, io: Server) {
@@ -15,8 +16,8 @@ export default function ticketRoutes(db: Db, io: Server) {
         return res.status(400).json({ error: 'Title and description are required' });
       }
 
-      // Classify the ticket using AI
-      const classification = await aiClassificationService.classifyTicket(description);
+      // Classify the ticket using AI with RAG (past ticket retrieval)
+      const classification = await aiClassificationService.classifyTicket(description, db);
 
       const newTicket = {
         conversationId: `CONV-${Date.now()}`,
@@ -29,6 +30,7 @@ export default function ticketRoutes(db: Db, io: Server) {
         category: classification.category,
         confidence: classification.confidence,
         relatedArticles: classification.relatedArticles,
+        similarPastTickets: classification.similarPastTickets,
         suggestedResolution: classification.suggestedResolution,
         attachments: attachments || [],
         createdAt: new Date(),
@@ -36,13 +38,20 @@ export default function ticketRoutes(db: Db, io: Server) {
         assignedAgent: null,
         resolutionTime: null,
         notes: [],
+        embedding: null, // Will be populated asynchronously
       };
 
       const result = await db.collection('tickets').insertOne(newTicket);
 
-      io.emit('ticket-created', newTicket);
+      // Store embedding for RAG retrieval asynchronously
+      const ticketId = result.insertedId;
+      storeTicketEmbedding(db, ticketId, `${title} ${description}`).catch(err =>
+        console.error('Error storing embedding:', err)
+      );
 
-      res.status(201).json({ ...newTicket, _id: result.insertedId });
+      io.emit('ticket-created', { ...newTicket, _id: ticketId });
+
+      res.status(201).json({ ...newTicket, _id: ticketId });
     } catch (error) {
       console.error('Error creating ticket:', error);
       res.status(500).json({ error: 'Failed to create ticket' });
