@@ -1,0 +1,282 @@
+================================================================================
+                        SYSTEM ARCHITECTURE OVERVIEW
+================================================================================
+
+                                    BROWSER
+                              ┌───────────────┐
+                              │               │
+                              │   http://     │
+                              │   localhost:  │
+                              │   3000        │
+                              │               │
+                              └───────┬───────┘
+                                      │
+                                      │ HTTP
+                                      ▼
+    ┌──────────────────────────────────────────────────────────────┐
+    │                    NEXT.JS FRONTEND                          │
+    │                      (Port 3000)                             │
+    │                                                              │
+    │  ┌──────────────────┐  ┌──────────────────┐                │
+    │  │  Landing Page    │  │  Login Page      │                │
+    │  │  (Home)          │  │  (Auth)          │                │
+    │  └──────────────────┘  └──────────────────┘                │
+    │                                                              │
+    │  ┌─────────────────────────────────────────────────────┐   │
+    │  │           3 PROFESSIONAL DASHBOARDS                │   │
+    │  │                                                     │   │
+    │  │  ┌──────────────┐  ┌──────────────┐               │   │
+    │  │  │   EMPLOYEE   │  │    AGENT     │               │   │
+    │  │  │  Dashboard   │  │  Dashboard   │  ┌──────────┐ │   │
+    │  │  │              │  │              │  │  ADMIN   │ │   │
+    │  │  │ • Create     │  │ • Queue View │  │Dashboard │ │   │
+    │  │  │ • Track      │  │ • Assign     │  │          │ │   │
+    │  │  │ • AI Suggest │  │ • Notes      │  │ • Metrics│ │   │
+    │  │  └──────────────┘  └──────────────┘  │ • Trends │ │   │
+    │  │                                       └──────────┘ │   │
+    │  └─────────────────────────────────────────────────────┘   │
+    │                                                              │
+    │  ┌──────────────────────────────────────────────────────┐  │
+    │  │         React Components (TypeScript)               │  │
+    │  │    Shadcn UI + Tailwind CSS + Recharts             │  │
+    │  └──────────────────────────────────────────────────────┘  │
+    │                                                              │
+    │  ┌──────────────────────────────────────────────────────┐  │
+    │  │           API Routes (Next.js)                      │  │
+    │  │                                                      │  │
+    │  │  /api/auth/login        → Authentication           │  │
+    │  │  /api/tickets           → CRUD operations          │  │
+    │  │  /api/tickets/[id]/...  → Ticket details           │  │
+    │  │  /api/rag/search        → RAG ticket search        │  │
+    │  │  /api/rag/kb-articles   → KB search                │  │
+    │  │  /api/analytics/...     → Dashboard metrics        │  │
+    │  └──────────────────────────────────────────────────────┘  │
+    │                                                              │
+    └──────────────────────────┬───────────────────────────────────┘
+                               │
+                    ┌──────────┴──────────┐
+                    │                     │
+                    ▼                     ▼
+    ┌──────────────────────┐  ┌──────────────────────┐
+    │  EXPRESS BACKEND     │  │  WEBSOCKET (Socket.io)
+    │  (Port 5000)         │  │  (Real-time updates)
+    │                      │  │
+    │  • Route handlers    │  │  • Ticket notifications
+    │  • Business logic    │  │  • Status updates
+    │  • JWT validation    │  │  • Live metrics
+    │  • Error handling    │  │
+    │  • Data validation   │  │
+    └────────┬─────────────┘  └──────────────────────┘
+             │
+             │
+             ▼
+    ┌──────────────────────────────────────────────────────────────┐
+    │                    AI/RAG SERVICES                           │
+    │                                                               │
+    │  ┌────────────────────────────────────────────────────────┐ │
+    │  │  AI Classification Service                             │ │
+    │  │  ├── Input: Ticket description                         │ │
+    │  │  ├── Process:                                          │ │
+    │  │  │   1. Generate embedding (OpenAI API)                │ │
+    │  │  │   2. Search past tickets (RAG)                      │ │
+    │  │  │   3. Search KB articles (RAG)                       │ │
+    │  │  │   4. Classify with GPT-4 (with context)            │ │
+    │  │  │   5. Calculate confidence score                     │ │
+    │  │  └── Output: Category, Priority, Suggestions           │ │
+    │  └────────────────────────────────────────────────────────┘ │
+    │                                                               │
+    │  ┌────────────────────────────────────────────────────────┐ │
+    │  │  Vector Database Service (Chroma)                      │ │
+    │  │  ├── Store: Embeddings of tickets & KB                 │ │
+    │  │  ├── Query: Semantic similarity search                 │ │
+    │  │  └── Retrieve: Top-K similar documents                 │ │
+    │  └────────────────────────────────────────────────────────┘ │
+    │                                                               │
+    │  ┌────────────────────────────────────────────────────────┐ │
+    │  │  OpenAI Integration                                    │ │
+    │  │  ├── text-embedding-3-small (embeddings)              │ │
+    │  │  ├── gpt-4-turbo (classification & generation)        │ │
+    │  │  └── Rate: ~1000+ tickets/day                         │ │
+    │  └────────────────────────────────────────────────────────┘ │
+    │                                                               │
+    └──────────────────────────┬───────────────────────────────────┘
+                               │
+                ┌──────────────┴──────────────┐
+                │                             │
+                ▼                             ▼
+    ┌──────────────────────┐    ┌──────────────────────┐
+    │    MONGODB           │    │  CHROMA VECTOR DB    │
+    │   (Document DB)      │    │  (Semantic Search)   │
+    │                      │    │                      │
+    │  Collections:        │    │  Collections:        │
+    │  • users             │    │  • kb_vectors        │
+    │  • tickets           │    │  • ticket_embeddings │
+    │  • notes             │    │                      │
+    │  • analytics         │    │  Vector Size: 1536   │
+    │  • kb_articles       │    │  Model: OpenAI       │
+    │                      │    │                      │
+    │  Storage: 1800+      │    │  Storage: Semantic   │
+    │  documents/records   │    │  search of past      │
+    │                      │    │  tickets & KB        │
+    └──────────────────────┘    └──────────────────────┘
+
+
+================================================================================
+                           DATA FLOW DIAGRAM
+================================================================================
+
+NEW TICKET CREATION FLOW:
+
+    Employee Creates Ticket
+            │
+            ▼
+    ┌───────────────────────────┐
+    │ Ticket: "Can't connect    │
+    │         to VPN"           │
+    └──────────────┬────────────┘
+                   │
+                   ▼
+    ┌───────────────────────────────────────┐
+    │ Send to AI Classification Service     │
+    └──────────────┬────────────────────────┘
+                   │
+                   ├─► 1. Generate Embedding
+                   │      (OpenAI API)
+                   │
+                   ├─► 2. Search Similar Tickets
+                   │      (MongoDB + Chroma RAG)
+                   │      → Find 47 past cases
+                   │
+                   ├─► 3. Search KB Articles
+                   │      (Chroma + KB)
+                   │      → Find VPN guides
+                   │
+                   ├─► 4. Classify with GPT-4
+                   │      (Using all context)
+                   │      → Category: Network
+                   │      → Priority: High
+                   │
+                   └─► 5. Calculate Confidence
+                        (3-factor score)
+                        → Confidence: 0.92
+                   │
+                   ▼
+    ┌───────────────────────────────────────┐
+    │ Return Suggestions:                   │
+    │ ✓ "47 similar past cases"             │
+    │ ✓ "Best solution: Restart VPN"        │
+    │ ✓ "Success rate: 94%"                 │
+    │ ✓ "Confidence: 92%"                   │
+    └──────────────┬────────────────────────┘
+                   │
+                   ▼
+    ┌───────────────────────────────────────┐
+    │ Store in MongoDB:                     │
+    │ • Ticket document                     │
+    │ • Classification results              │
+    │ • Suggestions                         │
+    │ • Embedding (for future RAG)          │
+    └──────────────┬────────────────────────┘
+                   │
+                   ▼
+    ┌───────────────────────────────────────┐
+    │ Employee sees:                        │
+    │ ✓ Ticket created                      │
+    │ ✓ AI suggestions                      │
+    │ ✓ Similar past tickets                │
+    │ ✓ Possible self-service solution      │
+    └───────────────────────────────────────┘
+
+
+================================================================================
+                         DEPLOYMENT OPTIONS
+================================================================================
+
+DEVELOPMENT (Current - localhost)
+┌─────────────────────────────────────┐
+│ Frontend: http://localhost:3000     │
+│ Backend: http://localhost:5000      │
+│ MongoDB: localhost:27017            │
+│ Chroma: localhost:8000              │
+└─────────────────────────────────────┘
+
+PRODUCTION OPTION 1: VERCEL (Easiest)
+┌──────────────────────────────────────────┐
+│ Frontend: Vercel (auto-deployed)         │
+│ Backend: Vercel Serverless Functions     │
+│ Database: MongoDB Atlas (cloud)           │
+│ Vector DB: Chroma (self-hosted or cloud) │
+│ Cost: ~$20-50/month                      │
+└──────────────────────────────────────────┘
+
+PRODUCTION OPTION 2: AWS
+┌──────────────────────────────────────────┐
+│ Frontend: CloudFront + S3                │
+│ Backend: EC2 or Lambda                   │
+│ Database: DocumentDB / RDS               │
+│ Vector DB: Self-hosted on EC2            │
+│ Cost: ~$50-200+/month                    │
+└──────────────────────────────────────────┘
+
+PRODUCTION OPTION 3: DOCKER
+┌──────────────────────────────────────────┐
+│ Dockerfile for complete app              │
+│ Docker Compose for services              │
+│ Deploy to any cloud/server               │
+│ Cost: Variable                           │
+└──────────────────────────────────────────┘
+
+See DEPLOYMENT.md for detailed instructions
+
+
+================================================================================
+                        TERMINAL SETUP OVERVIEW
+================================================================================
+
+Terminal 1: MongoDB
+┌─────────────────────────────────────┐
+│ $ mongod                            │
+│                                     │
+│ Ready to accept connections         │
+│ on port 27017                       │
+│                                     │
+│ Status: ✅ RUNNING (keep open)     │
+└─────────────────────────────────────┘
+
+Terminal 2: Chroma Vector DB
+┌─────────────────────────────────────┐
+│ $ chroma run --path ./chroma-data   │
+│                                     │
+│ Uvicorn running on                  │
+│ http://0.0.0.0:8000                │
+│                                     │
+│ Status: ✅ RUNNING (keep open)     │
+└─────────────────────────────────────┘
+
+Terminal 3: Next.js Development
+┌─────────────────────────────────────┐
+│ $ pnpm dev                          │
+│                                     │
+│ ✓ Ready in 1.2s                    │
+│ ✓ Local: http://localhost:3000     │
+│ ✓ API listening on port 5000       │
+│                                     │
+│ Status: ✅ RUNNING (keep open)     │
+└─────────────────────────────────────┘
+
+Terminal 4: Data Seeding (Optional)
+┌─────────────────────────────────────┐
+│ $ pnpm seed                         │
+│                                     │
+│ Seeding 1800 records...             │
+│ Creating embeddings...              │
+│ Storing in vector DB...             │
+│                                     │
+│ Status: ✅ DONE (can close)        │
+└─────────────────────────────────────┘
+
+
+ALL 3+ TERMINALS MUST STAY RUNNING WHILE DEVELOPING
+
+
+================================================================================
