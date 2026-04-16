@@ -6,7 +6,13 @@ const userSchema = new mongoose.Schema({
   password: { type: String, required: true },
   name: { type: String, required: true },
   role: { type: String, enum: ['employee', 'agent', 'admin'], required: true },
-  skills: [{ type: String }],
+  
+  // Role-specific fields
+  emp_id: { type: String },           // For employees
+  agent_id: { type: String },         // For agents
+  admin_id: { type: String },         // For admins
+  
+  skills: [{ type: String }],         // For agents
   workload: { type: Number, default: 0 },
   successRate: { type: Number, default: 100 }
 }, { timestamps: true });

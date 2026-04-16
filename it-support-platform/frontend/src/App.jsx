@@ -3,6 +3,8 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 
 import Landing from './pages/Landing';
 import Login from './pages/Login';
+import Signup from './pages/Signup';
+import ProfileManagement from './pages/ProfileManagement';
 import EmployeeDashboard from './pages/EmployeeDashboard';
 import Chatbot from './pages/Chatbot';
 import TicketCreate from './pages/TicketCreate';
@@ -26,6 +28,8 @@ function AppRoutes() {
       <Route path="/" element={<Landing />} />
       <Route path="/tickets/:id" element={<PrivateRoute><TicketDetail /></PrivateRoute>} />
       <Route path="/login" element={<Login />} />
+      <Route path="/signup" element={<Signup />} />
+      <Route path="/profile" element={<PrivateRoute><ProfileManagement /></PrivateRoute>} />
       <Route path="/dashboard" element={<PrivateRoute roles={['employee']}><EmployeeDashboard /></PrivateRoute>} />
       <Route path="/chat" element={<PrivateRoute roles={['employee']}><Chatbot /></PrivateRoute>} />
       <Route path="/tickets/new" element={<PrivateRoute roles={['employee']}><TicketCreate /></PrivateRoute>} />

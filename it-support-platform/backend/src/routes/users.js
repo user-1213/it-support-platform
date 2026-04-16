@@ -23,6 +23,97 @@ router.get('/agents', authenticate, async (req, res) => {
   }
 });
 
+router.get('/employees', authenticate, authorize('admin'), async (req, res) => {
+  try {
+    const employees = await User.find({ role: 'employee' }).select('-password');
+    res.json(employees);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.get('/profile', authenticate, async (req, res) => {
+  try {
+    const user = await User.findById(req.user._id).select('-password');
+    if (!user) return res.status(404).json({ error: 'User not found' });
+    res.json(user);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.patch('/profile/update', authenticate, async (req, res) => {
+  try {
+    const { name } = req.body;
+    if (!name) {
+      return res.status(400).json({ error: 'Name is required' });
+    }
+    const user = await User.findByIdAndUpdate(
+      req.user._id,
+      { name },
+      { new: true }
+    ).select('-password');
+    res.json(user);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.patch('/profile/change-password', authenticate, async (req, res) => {
+  try {
+    const { currentPassword, newPassword, confirmPassword } = req.body;
+    
+    if (!currentPassword || !newPassword || !confirmPassword) {
+      return res.status(400).json({ error: 'All fields are required' });
+    }
+
+    if (newPassword !== confirmPassword) {
+      return res.status(400).json({ error: 'New passwords do not match' });
+    }
+
+    if (newPassword.length < 6) {
+      return res.status(400).json({ error: 'Password must be at least 6 characters' });
+    }
+
+    const user = await User.findById(req.user._id);
+    const isMatch = await user.comparePassword(currentPassword);
+    if (!isMatch) {
+      return res.status(401).json({ error: 'Current password is incorrect' });
+    }
+
+    user.password = newPassword;
+    await user.save();
+    
+    console.log(`🔐 PASSWORD │ Changed for ${user.email}`);
+    res.json({ message: 'Password changed successfully' });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.patch('/profile/update-skills', authenticate, async (req, res) => {
+  try {
+    const { skills } = req.body;
+    
+    if (!Array.isArray(skills)) {
+      return res.status(400).json({ error: 'Skills must be an array' });
+    }
+
+    const user = await User.findById(req.user._id);
+    if (user.role !== 'agent') {
+      return res.status(403).json({ error: 'Only agents can update skills' });
+    }
+
+    user.skills = skills;
+    await user.save();
+    
+    console.log(`🎯 SKILLS │ Updated for ${user.email}: [${skills.join(', ')}]`);
+    res.json(await User.findById(req.user._id).select('-password'));
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 router.post('/', authenticate, authorize('admin'), async (req, res) => {
   try {
     const user = await User.create(req.body);
@@ -37,6 +128,17 @@ router.patch('/:id', authenticate, authorize('admin'), async (req, res) => {
     const user = await User.findByIdAndUpdate(req.params.id, req.body, { new: true }).select('-password');
     if (!user) return res.status(404).json({ error: 'User not found' });
     res.json(user);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.delete('/:id', authenticate, authorize('admin'), async (req, res) => {
+  try {
+    const user = await User.findByIdAndDelete(req.params.id);
+    if (!user) return res.status(404).json({ error: 'User not found' });
+    console.log(`🗑️  DELETED │ ${user.role.toUpperCase().padEnd(8)} │ ${user.email}`);
+    res.json({ message: 'User deleted successfully' });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

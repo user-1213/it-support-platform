@@ -2,7 +2,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import {
   MessageCircle, PlusCircle, LogOut, CheckCircle2,
-  AlertCircle, Loader2, TrendingUp, RefreshCw, Bell
+  AlertCircle, Loader2, TrendingUp, RefreshCw, Bell, Settings
 } from 'lucide-react';
 import { useState, useEffect, useCallback } from 'react';
 import api from '../services/api';
@@ -106,6 +106,13 @@ export default function EmployeeDashboard() {
               />
             )}
           </div>
+          <Link
+            to="/profile"
+            className="p-2 text-slate-400 hover:text-white hover:bg-slate-700 rounded-lg transition-colors"
+            title="Profile Settings"
+          >
+            <Settings size={16} />
+          </Link>
           <button
             onClick={() => { logout(); navigate('/'); }}
             className="flex items-center gap-1.5 text-slate-400 hover:text-white text-sm transition-colors"

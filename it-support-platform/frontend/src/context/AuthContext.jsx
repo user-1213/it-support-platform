@@ -21,13 +21,20 @@ export function AuthProvider({ children }) {
     return data.user;
   };
 
+  const signup = async (signupData) => {
+    const { data } = await api.post('/auth/signup', signupData);
+    localStorage.setItem('token', data.token);
+    setUser(data.user);
+    return data.user;
+  };
+
   const logout = () => {
     localStorage.removeItem('token');
     setUser(null);
   };
 
   return (
-    <AuthContext.Provider value={{ user, login, logout, loading }}>
+    <AuthContext.Provider value={{ user, login, signup, logout, loading }}>
       {children}
     </AuthContext.Provider>
   );

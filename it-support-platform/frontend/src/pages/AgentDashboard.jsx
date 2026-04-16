@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
-import { Home, List, Brain, Settings, Bell, LogOut, CheckCircle2, AlertTriangle, Clock, Loader2 } from 'lucide-react';
+import { Home, List, Brain, Settings, Bell, LogOut, CheckCircle2, AlertTriangle, Clock, Loader2, User } from 'lucide-react';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from 'recharts';
 import NotificationPanel, { buildNotifications } from '../components/NotificationPanel';
 
@@ -76,6 +76,9 @@ export default function AgentDashboard() {
           <button onClick={() => setActiveSection('ai')} className={`w-full flex items-center gap-2 px-4 py-2 rounded-lg ${activeSection === 'ai' ? 'bg-blue-600' : 'hover:bg-slate-700'}`}>
             <Brain size={18} /> AI Panel
           </button>
+          <Link to="/profile" className="w-full flex items-center gap-2 px-4 py-2 rounded-lg hover:bg-slate-700">
+            <User size={18} /> Profile
+          </Link>
           {user?.role === 'admin' && (
             <Link to="/admin" className="w-full flex items-center gap-2 px-4 py-2 rounded-lg hover:bg-slate-700">
               <Settings size={18} /> Admin

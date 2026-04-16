@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 import {
-  Home, Users, Ticket, BarChart3, Brain, Bell, LogOut,
+  Home, Users, Ticket, BarChart3, Brain, Bell, LogOut, User,
   RefreshCw, AlertTriangle, CheckCircle2, ThumbsDown, Database, Search
 } from 'lucide-react';
 import {
@@ -11,6 +11,8 @@ import {
   ResponsiveContainer, Legend
 } from 'recharts';
 import NotificationPanel, { buildNotifications } from '../components/NotificationPanel';
+import UserManagement from '../components/UserManagement';
+import AgentManagement from '../components/AgentManagement';
 
 const STATUS_STYLE = {
   'Open':        'bg-blue-500/15 text-blue-300',
@@ -169,16 +171,20 @@ export default function AdminDashboard() {
         </div>
         <nav className="flex-1 p-3 space-y-1">
           <NavBtn section="dashboard"   icon={Home}          label="Dashboard" />
-          <NavBtn section="users"       icon={Users}         label="Users" />
+          <NavBtn section="employees"   icon={User}          label="Employees" />
+          <NavBtn section="agents"      icon={Users}         label="Agents" />
           <NavBtn section="tickets"     icon={Ticket}        label="All Tickets" />
           <NavBtn section="escalations" icon={AlertTriangle} label="Escalations" badge={escalated.length} />
           <NavBtn section="analytics"   icon={BarChart3}     label="Analytics" />
           <NavBtn section="ai"          icon={Brain}         label="AI / KB" />
         </nav>
-        <div className="p-3 border-t border-slate-700">
+        <div className="p-3 border-t border-slate-700 space-y-1">
+          <Link to="/profile" className="w-full flex items-center gap-2.5 px-4 py-2.5 rounded-lg text-slate-400 hover:bg-slate-700 hover:text-white text-sm transition-colors">
+            <User size={17} /> Profile
+          </Link>
           <button
             onClick={() => { logout(); navigate('/'); }}
-            className="w-full flex items-center gap-2 px-4 py-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-700 text-sm transition-colors"
+            className="w-full flex items-center gap-2.5 px-4 py-2.5 rounded-lg text-slate-400 hover:bg-slate-700 hover:text-white text-sm transition-colors"
           >
             <LogOut size={17} /> Logout
           </button>
@@ -307,41 +313,14 @@ export default function AdminDashboard() {
             </div>
           )}
 
-          {/* USERS */}
-          {activeSection === 'users' && (
-            <div className="bg-slate-800 rounded-xl border border-slate-700 overflow-hidden">
-              <div className="px-5 py-4 border-b border-slate-700">
-                <h3 className="font-semibold">Agent Management</h3>
-              </div>
-              <table className="w-full text-sm">
-                <thead className="bg-slate-700/40">
-                  <tr className="text-left text-slate-400">
-                    <th className="px-5 py-3">Name</th>
-                    <th className="px-5 py-3">Email</th>
-                    <th className="px-5 py-3">Skills</th>
-                    <th className="px-5 py-3">Workload</th>
-                    <th className="px-5 py-3">Success Rate</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-700/50">
-                  {agents.map(a => (
-                    <tr key={a._id} className="hover:bg-slate-700/20">
-                      <td className="px-5 py-3 font-medium">{a.name}</td>
-                      <td className="px-5 py-3 text-slate-400">{a.email}</td>
-                      <td className="px-5 py-3">
-                        <div className="flex flex-wrap gap-1">
-                          {(a.skills || []).map(s => (
-                            <span key={s} className="px-2 py-0.5 bg-slate-700 text-slate-300 text-xs rounded-full">{s}</span>
-                          ))}
-                        </div>
-                      </td>
-                      <td className="px-5 py-3 text-slate-300">{a.workload || 0}</td>
-                      <td className="px-5 py-3 text-slate-300">{a.successRate ?? 100}%</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+          {/* EMPLOYEES */}
+          {activeSection === 'employees' && (
+            <UserManagement />
+          )}
+
+          {/* AGENTS */}
+          {activeSection === 'agents' && (
+            <AgentManagement />
           )}
 
           {/* ALL TICKETS — with search + filters */}
